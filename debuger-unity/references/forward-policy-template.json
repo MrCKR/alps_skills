@@ -1,0 +1,75 @@
+{
+  "_comment": "消息转发策略模板。复制到 .ai-debug/specs/forward-policy.json 作为项目默认策略。",
+  "_note": "AI 在测试期间可动态写入 .ai-debug/runtime/forward-policy.json 覆盖此策略。",
+
+  "version": "1",
+
+  "_defaultAction_doc": "全部规则都不命中时的兜底动作。allow=写总线；deny=不写总线。",
+  "defaultAction": "allow",
+
+  "_rules_doc": [
+    "规则列表，从上到下求值，第一条命中即生效。",
+    "channel: trigger / log / assert / ack / *（* 匹配全部类型）",
+    "field:   payload.message / payload.level / payload.status /",
+    "         payload.passed / payload.context / type / priority",
+    "mode:    exact / prefix / suffix / contains / regex",
+    "action:  allow / deny"
+  ],
+
+  "rules": [
+    {
+      "_comment": "log(info) 不写总线，避免大量普通日志进入总线",
+      "channel": "log",
+      "field":   "payload.level",
+      "mode":    "exact",
+      "pattern": "info",
+      "action":  "deny"
+    },
+    {
+      "_comment": "log(warning) 不写总线",
+      "channel": "log",
+      "field":   "payload.level",
+      "mode":    "exact",
+      "pattern": "warning",
+      "action":  "deny"
+    },
+    {
+      "_comment": "ack(accepted) 只是中间态，不写总线",
+      "channel": "ack",
+      "field":   "payload.status",
+      "mode":    "exact",
+      "pattern": "accepted",
+      "action":  "deny"
+    },
+
+    {
+      "_comment": "=== 示例：屏蔽特定前缀的 trigger（按需启用）===",
+      "_disabled": true,
+      "channel": "trigger",
+      "field":   "payload.message",
+      "mode":    "prefix",
+      "pattern": "debug_",
+      "action":  "deny"
+    },
+
+    {
+      "_comment": "=== 示例：只允许特定 context 的 assert（按需启用）===",
+      "_disabled": true,
+      "channel": "assert",
+      "field":   "payload.context",
+      "mode":    "exact",
+      "pattern": "ShopFlow",
+      "action":  "allow"
+    },
+
+    {
+      "_comment": "=== 示例：用 regex 匹配一组 trigger（按需启用）===",
+      "_disabled": true,
+      "channel": "trigger",
+      "field":   "payload.message",
+      "mode":    "regex",
+      "pattern": "^(playmode_started|playmode_stopped|battle_started)$",
+      "action":  "allow"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "com.debuger-unity",
+  "version": "0.1.0",
+  "displayName": "Unity AI Debug",
+  "description": "Minimal Unity AI debug / test orchestration package for file-bus based integration.",
+  "unity": "2021.3",
+  "author": {
+    "name": "PI"
+  }
+}
