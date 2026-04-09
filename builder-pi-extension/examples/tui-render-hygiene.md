@@ -207,7 +207,36 @@ tui.requestRender(true);
 
 ---
 
-## 7. markdown streaming 的特殊坑
+## 7. 宽度变化不跟随，通常不是 overlay API 的锅，而是你把 render 写死了
+
+典型症状：
+
+- 拖动终端变宽，overlay 看起来不变宽
+- overlay 内部文字还是按旧宽度裁剪
+- 明明 `width: "88%"`，结果视觉上像固定 80 列
+
+常见原因：
+
+- 在 `render(width)` 里又手动套了一层固定上限
+- 做了 `cachedLines`，但缓存没有按 `width` / `height` 区分
+- `invalidate()` 只在主题变化时清缓存，窗口变化时没清
+
+高风险写法：
+
+```typescript
+const panelWidth = Math.min(FIXED_WIDTH, Math.max(72, width));
+if (cachedLines) return cachedLines;
+```
+
+更稳的规则：
+
+- overlay 用百分比宽度时，优先直接信任 `render(width)` 传进来的宽度
+- 如果一定要缓存，缓存 key 至少包含 `width` / `height`
+- 对尺寸敏感的 overlay，宁可不缓存，也不要缓存错宽度的结果
+
+---
+
+## 8. markdown streaming 的特殊坑
 
 ### 典型危险文本
 
@@ -254,7 +283,7 @@ tui.requestRender(true);
 
 ---
 
-## 8. 调试顺序
+## 9. 调试顺序
 
 建议按这个顺序查：
 
@@ -267,7 +296,7 @@ tui.requestRender(true);
 
 ---
 
-## 9. 推荐的辅助开关
+## 10. 推荐的辅助开关
 
 ### A. 内容 shrink 时清空多余空行
 
@@ -299,7 +328,7 @@ PI_TUI_WRITE_LOG=/tmp/tui-ansi.log pi
 
 ---
 
-## 10. 什么时候该怀疑终端而不是代码
+## 11. 什么时候该怀疑终端而不是代码
 
 如果你已经确认：
 
@@ -320,7 +349,7 @@ PI_TUI_WRITE_LOG=/tmp/tui-ansi.log pi
 
 ---
 
-## 11. 总结
+## 12. 总结
 
 最实用的四条：
 

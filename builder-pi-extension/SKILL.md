@@ -221,7 +221,47 @@ overlayOptions: {
 
 短正文（例如输入框）可以垂直居中到正文区中间。
 
-### 5. `tui.requestRender()` 与 `tui.requestRender(true)` 的边界
+### 5. 分层浏览器别再额外塞“返回上一级”操作项
+
+适用场景：
+
+- 文件浏览器
+- 目录树选择器
+- 多层设置面板
+- 任何明显存在“层级进入 / 退出”语义的 overlay
+
+默认规则：
+
+- `Enter`：进入当前目录 / 子面板
+- `Esc`：返回上一级
+- 已在顶层时，`Esc` 直接退出
+
+不要这样做：
+
+- 顶部再放一个常驻“返回上一级”菜单项
+- 让“返回”和“选择动作”挤在同一组主操作里
+
+原因：
+
+- 会占掉正文区一行
+- 会把光标默认落点推离真正的内容区
+- 层级语义已经很明确时，这个动作是重复噪音
+
+### 6. 多分页区域要拆开键位，不要共用一套翻页键
+
+如果一个 overlay 里同时存在两个可翻页区域，例如：
+
+- 待选列表
+- 已选列表 / 详情列表 / 右侧摘要
+
+优先这样分配：
+
+- `← / →`：主列表翻页
+- `PgUp / PgDn`：次列表翻页
+
+不要把两块区域都绑到同一组翻页键上，否则用户会混淆“当前翻的是哪一块”。
+
+### 7. `tui.requestRender()` 与 `tui.requestRender(true)` 的边界
 
 常规状态变化：
 
@@ -241,19 +281,44 @@ tui.requestRender(true);
 
 **不要**把 `requestRender(true)` 当成普通 overlay 刷新手段；会更闪、更重。
 
-### 6. TUI 期间不要写 stderr
+### 8. overlay 宽度要跟着终端变；缓存必须对尺寸敏感
+
+如果 overlay 用了百分比宽度，例如：
+
+```ts
+width: "88%"
+```
+
+那 `render(width)` 里就要直接尊重传入的 `width`。
+
+不要再做这类二次钳制：
+
+```ts
+const panelWidth = Math.min(FIXED_WIDTH, Math.max(72, width));
+```
+
+这会让窗口放大后面板看起来“不变宽”。
+
+同理，若做 render 缓存：
+
+- 缓存 key 必须包含 `width` / `height`
+- 或者对尺寸敏感的 overlay 直接不要缓存
+
+否则拖动窗口后，面板仍然会复用旧宽度对应的内容。
+
+### 9. TUI 期间不要写 stderr
 
 - 不要在 overlay 打开期间 `console.error()`
 - 不要把调试日志直接打到终端
 - 收集变更，等 overlay 关闭后再写日志文件或通知
 
-### 7. `display: false` 的 custom message 不会显示
+### 10. `display: false` 的 custom message 不会显示
 
 - `display: false` 只参与上下文，不参与聊天区显示
 - 如果要在 UI 看见它，必须 `display: true`
 - 内部原因字段（例如 queue reason / late settle）不要期待靠隐藏 custom message 做“可见标记”
 
-### 8. 流式 markdown 有特殊残影风险
+### 11. 流式 markdown 有特殊残影风险
 
 assistant streaming 遇到这些内容时更容易抖：
 
@@ -268,7 +333,7 @@ assistant streaming 遇到这些内容时更容易抖：
 - 尽量用普通文本标签而不是 markdown 分隔线
 - 把视觉装饰放进自定义 TUI，而不是拼到 markdown 文本里
 
-### 9. 复杂 UI 诊断顺序
+### 12. 复杂 UI 诊断顺序
 
 先判断是哪类问题：
 
